@@ -1,0 +1,6 @@
+node_modules/
+logs/app.log
+logs/processed_errors.json
+.env
+coverage/
+.DS_Store
