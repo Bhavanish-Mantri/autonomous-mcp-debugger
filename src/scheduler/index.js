@@ -57,7 +57,26 @@ async function checkLogsAndTriggerAgent() {
     let hasNewError = false;
     for (const err of errorsToProcess) {
       const signature = `${err.errorType}:${err.errorMessage}:${err.sourceFile}:${err.lineNumber}`;
-      if (!db[signature] || (db[signature].status !== 'resolved' && db[signature].status !== 'processing')) {
+      const entry = db[signature];
+      
+      let shouldProcess = false;
+      if (!entry) {
+        shouldProcess = true;
+      } else if (entry.status !== 'resolved') {
+        if (entry.status === 'processing') {
+          // Expiration check: if marked processing more than 5 minutes ago, allow retrying (stagnant lock resolution)
+          const elapsed = Date.now() - new Date(entry.timestamp).getTime();
+          const TIMEOUT_LIMIT = 5 * 60 * 1000; // 5 minutes
+          if (elapsed > TIMEOUT_LIMIT) {
+            console.warn(`[Scheduler] Detected stagnant 'processing' lock for error: "${signature}". Age: ${Math.round(elapsed / 1000)}s. Resetting lock.`);
+            shouldProcess = true;
+          }
+        } else {
+          shouldProcess = true;
+        }
+      }
+      
+      if (shouldProcess) {
         hasNewError = true;
         break;
       }

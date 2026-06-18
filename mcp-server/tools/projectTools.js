@@ -25,13 +25,23 @@ export function getLogs(limit = 50) {
 }
 
 /**
+ * Verifies if a resolved file path stays inside the workspace root.
+ */
+function isPathInsideWorkspace(filePath, rootPath) {
+  const safePath = path.resolve(rootPath, filePath);
+  const resolvedWorkspace = path.resolve(rootPath);
+  const relative = path.relative(resolvedWorkspace, safePath);
+  return (relative === '') || (relative && !relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+/**
  * Reads the content of a file.
  * @param {string} relativePath - Relative file path from workspace root.
  */
 export function readFile(relativePath) {
   try {
     const safePath = path.resolve(workspaceRoot, relativePath);
-    if (!safePath.startsWith(path.resolve(workspaceRoot))) {
+    if (!isPathInsideWorkspace(safePath, workspaceRoot)) {
       throw new Error('Access denied: path is outside workspace root.');
     }
     
@@ -59,7 +69,7 @@ export function readFile(relativePath) {
 export function writeFile(relativePath, content) {
   try {
     const safePath = path.resolve(workspaceRoot, relativePath);
-    if (!safePath.startsWith(path.resolve(workspaceRoot))) {
+    if (!isPathInsideWorkspace(safePath, workspaceRoot)) {
       throw new Error('Access denied: path is outside workspace root.');
     }
     
@@ -163,13 +173,15 @@ export async function createPullRequest(title, description) {
  */
 export function runTests(command = 'npm test') {
   return new Promise((resolve) => {
-    // Basic validation of test command
-    if (!command.startsWith('npm ') && !command.startsWith('npm run ')) {
-      return resolve({ passed: false, error: 'Command must be npm test or similar npm run script for security reasons' });
+    // Strict whitelist validation for security reasons
+    const allowedCommands = ['npm test', 'npm run test'];
+    const sanitizedCommand = command.trim();
+    if (!allowedCommands.includes(sanitizedCommand)) {
+      return resolve({ passed: false, error: 'Access denied: Command execution restricted to whitelisted test targets.' });
     }
     
-    console.log(`Running test command: "${command}"`);
-    exec(command, { cwd: workspaceRoot }, (error, stdout, stderr) => {
+    console.log(`Running test command: "${sanitizedCommand}"`);
+    exec(sanitizedCommand, { cwd: workspaceRoot }, (error, stdout, stderr) => {
       const passed = !error;
       resolve({
         passed,

@@ -88,9 +88,25 @@ export async function runAgent() {
     const db = getProcessedErrors();
     
     // Check if error has already been resolved or is currently being processed
-    if (db[errorSignature] && (db[errorSignature].status === 'resolved' || db[errorSignature].status === 'processing')) {
-      console.log(`Error [${targetError.errorType}] in ${targetError.sourceFile}:${targetError.lineNumber} has already been handled (Status: ${db[errorSignature].status}). Skipping.`);
-      return;
+    if (db[errorSignature]) {
+      const entry = db[errorSignature];
+      let skip = false;
+      if (entry.status === 'resolved') {
+        skip = true;
+      } else if (entry.status === 'processing') {
+        const elapsed = Date.now() - new Date(entry.timestamp).getTime();
+        const TIMEOUT_LIMIT = 5 * 60 * 1000; // 5 minutes
+        if (elapsed < TIMEOUT_LIMIT) {
+          skip = true;
+        } else {
+          console.warn(`[AI Agent] Overriding expired 'processing' lock for error. Age: ${Math.round(elapsed / 1000)}s.`);
+        }
+      }
+      
+      if (skip) {
+        console.log(`Error [${targetError.errorType}] in ${targetError.sourceFile}:${targetError.lineNumber} has already been handled (Status: ${entry.status}). Skipping.`);
+        return;
+      }
     }
     
     console.log(`\n[NEW ERROR DETECTED]`);
