@@ -131,7 +131,13 @@ export function parseStackLine(line) {
   const secondLastColon = pathWithLineCol.lastIndexOf(':', lastColon - 1);
   if (secondLastColon === -1) return null;
   
-  const filePath = pathWithLineCol.substring(0, secondLastColon);
+  let filePath = pathWithLineCol.substring(0, secondLastColon);
+  if (filePath.startsWith('file://')) {
+    filePath = filePath.substring(7);
+    if (filePath.startsWith('/') && filePath.match(/^\/[A-Za-z]:/)) {
+      filePath = filePath.substring(1);
+    }
+  }
   const lineNum = parseInt(pathWithLineCol.substring(secondLastColon + 1, lastColon), 10);
   const colNum = parseInt(pathWithLineCol.substring(lastColon + 1), 10);
   
