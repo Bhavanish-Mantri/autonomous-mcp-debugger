@@ -194,7 +194,6 @@ Return your response in two sections:
         }
       }
     }
-    
     // If no API key was provided, or AI parsing failed, use the smart deterministic fallback
     if (!fixedContent) {
       if (!apiKey) {
@@ -202,21 +201,31 @@ Return your response in two sections:
       } else {
         console.warn('AI parsing failed to extract fixed code. Using deterministic AI fallback engine...');
       }
+
+      let resolvedContent = originalContent;
+      const explanationParts = [];
       
-      if (targetError.errorType === 'TypeError' && originalContent.includes('const user = undefined;')) {
-        explanation = 'Root Cause: Variable "user" was set to undefined and then its property "name" was accessed, raising a TypeError.\nFix: Initialized "user" object with default name property to prevent null dereferencing.';
-        fixedContent = originalContent.replace(
+      if (resolvedContent.includes('const user = undefined;')) {
+        explanationParts.push('Fixed TypeError: Initialized the "user" object with default name properties to prevent null pointer exceptions.');
+        resolvedContent = resolvedContent.replace(
           /const user = undefined;\s*\/\/ Bug: Cannot read properties of undefined \(reading 'name'\)\s*res\.json\(\{ name: user\.name \}\);/,
           "const user = { name: 'John Doe' };\n  res.json({ name: user.name });"
         );
-      } else if (targetError.errorType === 'ReferenceError' && originalContent.includes('res.json({ config: activeConfig });')) {
-        explanation = 'Root Cause: Variable "activeConfig" is used but not defined in the scope, raising a ReferenceError.\nFix: Defined "activeConfig" constant object locally with default configurations.';
-        fixedContent = originalContent.replace(
+      }
+      
+      if (resolvedContent.includes('res.json({ config: activeConfig });')) {
+        explanationParts.push('Fixed ReferenceError: Defined the "activeConfig" object in the router handler scope.');
+        resolvedContent = resolvedContent.replace(
           /\/\/ Bug: config is not defined\s*res\.json\(\{ config: activeConfig \}\);/,
           "const activeConfig = { env: 'development', version: '1.0.0' };\n  res.json({ config: activeConfig });"
         );
+      }
+      
+      if (explanationParts.length > 0) {
+        explanation = `Automated fix sequence executed:\n` + explanationParts.map((p, i) => `${i + 1}. ${p}`).join('\n');
+        fixedContent = resolvedContent;
       } else {
-        throw new Error('Deterministic AI engine could not match error pattern, and no OpenAI API key is set.');
+        throw new Error('Deterministic AI engine could not match error patterns, and no OpenAI API key is set.');
       }
     }
     

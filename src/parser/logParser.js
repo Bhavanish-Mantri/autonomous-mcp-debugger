@@ -87,8 +87,8 @@ function finalizeError(error, workspaceRoot) {
       
       let isLocal = true;
       if (workspaceRoot) {
-        const absolutePath = path.resolve(workspaceRoot, parsed.filePath);
-        const resolvedWorkspace = path.resolve(workspaceRoot);
+        const absolutePath = path.resolve(workspaceRoot, parsed.filePath).toLowerCase();
+        const resolvedWorkspace = path.resolve(workspaceRoot).toLowerCase();
         isLocal = absolutePath.startsWith(resolvedWorkspace) && !absolutePath.includes('node_modules');
       }
       
