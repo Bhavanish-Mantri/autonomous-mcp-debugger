@@ -1,27 +1,35 @@
-import { OpenAI } from 'openai';
+import { Octokit } from '@octokit/rest';
 import dotenv from 'dotenv';
 dotenv.config();
 
-async function testLite() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  const baseURL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
+async function configureRepo() {
+  const token = process.env.GITHUB_TOKEN;
+  const repoFullName = process.env.GITHUB_REPO;
+  const [owner, repo] = repoFullName.split('/');
 
-  console.log('Testing gemini-2.5-flash-lite...');
+  console.log(`Setting default branch of ${owner}/${repo} to master...`);
   try {
-    const openai = new OpenAI({
-      apiKey: apiKey,
-      baseURL: baseURL
+    const octokit = new Octokit({ auth: token });
+    
+    // Set default branch to master
+    await octokit.repos.update({
+      owner,
+      repo,
+      default_branch: 'master'
     });
+    console.log('Default branch successfully set to master!');
 
-    const completion = await openai.chat.completions.create({
-      model: 'gemini-2.5-flash-lite',
-      messages: [{ role: 'user', content: 'Hello' }],
+    // Now delete the old fix branch from remote
+    console.log('Deleting remote branch fix/typeerror-20260619...');
+    await octokit.git.deleteRef({
+      owner,
+      repo,
+      ref: 'heads/fix/typeerror-20260619'
     });
-
-    console.log('Success! Response:', completion.choices[0].message.content);
+    console.log('Remote branch fix/typeerror-20260619 deleted!');
   } catch (err) {
-    console.error('Failed:', err.status, err.message);
+    console.error('Error:', err.message);
   }
 }
 
-testLite();
+configureRepo();

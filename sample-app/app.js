@@ -53,7 +53,9 @@ if (args.includes('--trigger-typeerror')) {
   try {
     const user = undefined;
     // This line will throw a TypeError because user is undefined
-    const name = user.name; 
+    // FIX: Check if user is defined before accessing its properties
+    const name = user ? user.name : 'User not found'; 
+    console.log(`[Sample App] Triggered TypeError simulation. User name: ${name}`);
   } catch (err) {
     logError(err);
   }
