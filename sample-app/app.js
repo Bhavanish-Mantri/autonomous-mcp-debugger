@@ -8,7 +8,12 @@ const port = process.env.PORT || 3000;
 // Logging function to write error details to logs/app.log
 function logError(error) {
   const timestamp = new Date().toISOString();
-  const logMessage = `[${timestamp}] ERROR: ${error.name}: ${error.message}\n${error.stack}\n`;
+  // Ensure error has name and message properties before accessing them
+  const errorName = error && error.name ? error.name : 'UnknownError';
+  const errorMessage = error && error.message ? error.message : 'No message available';
+  const errorStack = error && error.stack ? error.stack : 'No stack trace available';
+
+  const logMessage = `[${timestamp}] ERROR: ${errorName}: ${errorMessage}\n${errorStack}\n`;
   
   const logsDir = path.join(process.cwd(), 'logs');
   if (!fs.existsSync(logsDir)) {
@@ -16,7 +21,7 @@ function logError(error) {
   }
   
   fs.appendFileSync(path.join(logsDir, 'app.log'), logMessage, 'utf8');
-  console.log(`[Sample App] Logged ${error.name} to logs/app.log`);
+  console.log(`[Sample App] Logged ${errorName} to logs/app.log`);
 }
 
 // Route 1: Triggers a TypeError
@@ -47,14 +52,16 @@ const args = process.argv.slice(2);
 if (args.includes('--trigger-typeerror')) {
   try {
     const user = undefined;
-    const name = user.name;
+    // This line will throw a TypeError because user is undefined
+    const name = user.name; 
   } catch (err) {
     logError(err);
   }
   process.exit(0);
 } else if (args.includes('--trigger-referenceerror')) {
   try {
-    const config = activeConfig;
+    // This line will throw a ReferenceError because activeConfig is not defined
+    const config = activeConfig; 
   } catch (err) {
     logError(err);
   }
