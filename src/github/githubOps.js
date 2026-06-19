@@ -48,6 +48,33 @@ export async function createPullRequest({ title, description, baseBranch }) {
   }
   
   try {
+    // Configure remote and push branch before raising the PR
+    try {
+      const { simpleGit } = await import('simple-git');
+      const gitRepoPath = process.env.GIT_REPO_PATH || process.cwd();
+      const git = simpleGit(gitRepoPath);
+      
+      const authenticatedUrl = `https://x-access-token:${token}@github.com/${repoFullName}.git`;
+      
+      const remotes = await git.getRemotes(false);
+      const hasOrigin = remotes.some(r => r.name === 'origin');
+      
+      if (hasOrigin) {
+        console.log('Updating existing remote origin with authentication token...');
+        await git.remote(['set-url', 'origin', authenticatedUrl]);
+      } else {
+        console.log('Adding remote origin with authentication token...');
+        await git.addRemote('origin', authenticatedUrl);
+      }
+      
+      console.log(`Pushing branch "${currentBranch}" to remote origin...`);
+      await git.push(['-u', 'origin', currentBranch]);
+      console.log('Branch successfully pushed to GitHub!');
+    } catch (pushErr) {
+      console.error('Failed to push branch to GitHub:', pushErr);
+      throw new Error(`Git push failed: ${pushErr.message}`);
+    }
+
     const octokit = new Octokit({ auth: token });
     console.log(`Creating GitHub PR: ${owner}/${repo} (${currentBranch} -> ${targetBase})`);
     
