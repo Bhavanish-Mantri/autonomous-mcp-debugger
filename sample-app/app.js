@@ -21,13 +21,14 @@ function logError(error) {
 
 // Route 1: Triggers a TypeError
 app.get('/user', (req, res) => {
-  const user = { name: 'John Doe' };
+  const user = undefined;
+  // Bug: Cannot read properties of undefined (reading 'name')
   res.json({ name: user.name });
 });
 
 // Route 2: Triggers a ReferenceError
 app.get('/config', (req, res) => {
-  const activeConfig = { env: 'development', version: '1.0.0' };
+  // Bug: config is not defined
   res.json({ config: activeConfig });
 });
 
