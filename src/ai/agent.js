@@ -145,8 +145,11 @@ export async function runAgent() {
     // 4. Generate the code fix (Real AI or Smart Fallback)
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey) {
-      console.log('Using OpenAI API to generate code fix...');
-      const openai = new OpenAI({ apiKey });
+      console.log('Using OpenAI-compatible API to generate code fix...');
+      const openai = new OpenAI({
+        apiKey,
+        ...(process.env.OPENAI_BASE_URL ? { baseURL: process.env.OPENAI_BASE_URL } : {})
+      });
       const model = process.env.OPENAI_MODEL || 'gpt-4';
       
       const projectStructureRaw = await client.callTool({
